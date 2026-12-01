@@ -178,16 +178,8 @@
 
   <div class="setup-panel">
     <h2>🔐 スタッフログイン</h2>
-    <p class="setup-desc" id="login-desc">Project URL・Anon Key と、スタッフ用のメールアドレス・パスワードを入力して「ログイン」を押してください。次回以降は自動でログインされます。</p>
+    <p class="setup-desc" id="login-desc">スタッフ用のメールアドレス・パスワードを入力して「ログイン」を押してください。次回以降は自動でログインされます。</p>
     <div class="setup-fields" id="login-fields">
-      <div class="setup-row">
-        <label>Project URL</label>
-        <input type="text" id="sb-url" placeholder="https://xxxx.supabase.co" />
-      </div>
-      <div class="setup-row">
-        <label>Anon Key</label>
-        <input type="text" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." />
-      </div>
       <div class="setup-row">
         <label>メールアドレス</label>
         <input type="email" id="sb-email" autocomplete="username" placeholder="staff@example.com" />
@@ -273,8 +265,9 @@
 </div>
 
 <script>
-let SB_URL = localStorage.getItem('sb_url') || '';
-let SB_KEY = localStorage.getItem('sb_key') || '';
+// 接続先（アプリに組み込み済み。ログインしないとデータは読めません）
+const SB_URL = 'https://yqmifjizmrgduwyyfavr.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxbWlmaml6bXJnZHV3eXlmYXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1OTA4MzYsImV4cCI6MjA5MDE2NjgzNn0.FQnqvUAy0WWrvgiSB84IMixYZi0LLe26N9DyWl6qGJk';
 let REFRESH_TOKEN = localStorage.getItem('sb_refresh') || '';
 let ACCESS_TOKEN = '';
 let USER_EMAIL = localStorage.getItem('sb_email') || '';
@@ -287,8 +280,6 @@ let sortDir = 'asc';
 let editingId = null;
 let memoEditId = null;
 
-if (SB_URL) document.getElementById('sb-url').value = SB_URL;
-if (SB_KEY) document.getElementById('sb-key').value = SB_KEY;
 if (USER_EMAIL) document.getElementById('sb-email').value = USER_EMAIL;
 
 // HTMLに埋め込む文字を無害化（氏名・メモに記号が入っても表示が崩れないように）
@@ -382,22 +373,18 @@ async function startSync() {
 }
 
 async function login() {
-  SB_URL = document.getElementById('sb-url').value.trim().replace(/\/$/, '');
-  SB_KEY = document.getElementById('sb-key').value.trim();
   const email = document.getElementById('sb-email').value.trim();
   const pass = document.getElementById('sb-pass').value;
-  if (!SB_URL || !SB_KEY || !email || !pass) { setStatus('error', 'すべての項目を入力してください'); return; }
+  if (!email || !pass) { setStatus('error', 'メールアドレスとパスワードを入力してください'); return; }
   setStatus('connecting', 'ログイン中...');
   try {
     const data = await authRequest('password', { email, password: pass });
-    localStorage.setItem('sb_url', SB_URL);
-    localStorage.setItem('sb_key', SB_KEY);
     applySession(data);
     document.getElementById('sb-pass').value = '';
     await startSync();
   } catch (e) {
     console.error(e);
-    setStatus('error', 'ログイン失敗：メールアドレス・パスワード・URL・Keyを確認してください');
+    setStatus('error', 'ログイン失敗：メールアドレスとパスワードを確認してください');
   }
 }
 
@@ -418,7 +405,7 @@ function forceLogout(msg) {
 
 async function logout() {
   try {
-    await fetch(SB_URL + '/auth/v1/logout', { method: 'POST', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + ACCESS_TOKEN } });
+    await fetch(SB_URL + '/auth/v1/logout?scope=local', { method: 'POST', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + ACCESS_TOKEN } });
   } catch (e) {}
   forceLogout();
 }
